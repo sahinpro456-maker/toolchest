@@ -1,0 +1,6 @@
+{
+	"name": "Toolchest",
+	"tree": {
+		"$path": "src"
+	}
+}
