@@ -1,0 +1,12 @@
+[package]
+# Replace "your-wally-username" with your Wally username (lowercase) before publishing.
+name = "your-wally-username/toolchest"
+description = "Small, dependency-free, fully typed Luau modules for Roblox: Signal, Janitor, Validate, RateLimiter, Retry, WeightedRandom, Format, TableUtil, StateMachine."
+version = "0.1.0"
+license = "MIT"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+include = ["default.project.json", "src", "src/**", "LICENSE", "README.md"]
+exclude = ["**"]
+
+[dependencies]
