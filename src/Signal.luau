@@ -49,6 +49,7 @@ type Node = {
 	_callback: (...any) -> (),
 	_id: number,
 	_next: Node?,
+	_prev: Node?,
 }
 
 local Connection = {}
@@ -96,25 +97,20 @@ function Connection.Disconnect(self: Node)
 	end
 	self.Connected = false
 
+	-- Doubly linked list: unlinking is O(1) no matter how many connections exist.
 	local signal = self._signal
-	local previous: Node? = nil
-	local node: Node? = signal._head
-	while node do
-		if node == self then
-			if previous then
-				previous._next = node._next
-			else
-				signal._head = node._next
-			end
-			if signal._tail == self then
-				signal._tail = previous
-			end
-			signal._count -= 1
-			break
-		end
-		previous = node
-		node = node._next
+	local previous, following = self._prev, self._next
+	if previous then
+		previous._next = following
+	else
+		signal._head = following
 	end
+	if following then
+		following._prev = previous
+	else
+		signal._tail = previous
+	end
+	signal._count -= 1
 	-- self._next is left untouched on purpose so a Fire loop that is currently
 	-- standing on this node can still walk forward.
 end
@@ -139,6 +135,7 @@ function SignalClass.Connect(self: any, callback: (...any) -> ()): Node
 		_callback = callback,
 		_id = self._seq,
 		_next = nil,
+		_prev = nil,
 	}, Connection) :: any
 
 	if self._destroyed then
@@ -146,6 +143,7 @@ function SignalClass.Connect(self: any, callback: (...any) -> ()): Node
 	end
 
 	if self._tail then
+		node._prev = self._tail
 		self._tail._next = node
 	else
 		self._head = node

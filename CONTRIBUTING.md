@@ -22,11 +22,11 @@ Install [Lune](https://lune-org.github.io/docs), [StyLua](https://github.com/Joh
 lune run tests/run                  # run all tests (tests/*.spec.luau)
 stylua src tests                    # format
 rojo sourcemap default.project.json -o sourcemap.json
-luau-lsp analyze --defs=globalTypes.d.luau --sourcemap=sourcemap.json src/*.luau tests/types/usage.luau examples/*.luau
+luau-lsp analyze --defs=types/globalTypes.d.luau --sourcemap=sourcemap.json src/*.luau tests/types/usage.luau examples/*.luau
 ```
 
-`globalTypes.d.luau` is the Roblox type definition file from the luau-lsp repository
-(`scripts/globalTypes.d.luau`).
+`types/globalTypes.d.luau` is a pinned snapshot of the Roblox type definitions from luau-lsp;
+see `types/README.md` for how to update it.
 
 ## Adding a function or module
 
@@ -37,3 +37,14 @@ luau-lsp analyze --defs=globalTypes.d.luau --sourcemap=sourcemap.json src/*.luau
 5. For a new module also add it to `src/init.luau`.
 
 CI runs formatting, type checking and all tests on every pull request.
+
+## Releasing
+
+1. Update the version in `wally.toml` and move the "Unreleased" notes in `CHANGELOG.md` under that version.
+2. Commit, then tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
+3. The `Release` workflow checks that the tag matches `wally.toml`, runs the tests, builds `Toolchest.rbxm`
+   (drag it into Studio) and creates the GitHub release.
+4. Publish to Wally with `wally publish` (needs `wally login` once).
+
+`lune run bench/run` prints micro-benchmarks; run it before and after performance-related changes.
+

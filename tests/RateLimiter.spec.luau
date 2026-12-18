@@ -157,4 +157,20 @@ describe("RateLimiter", function()
 			RateLimiter.cooldown(0)
 		end).toThrow("seconds")
 	end)
+
+	it("keeps refilling after the clock jumps backwards", function()
+		local now = 1000
+		local limiter = RateLimiter.new({
+			capacity = 2,
+			refillPerSecond = 1,
+			clock = function()
+				return now
+			end,
+		})
+		limiter:Consume("a", 2)
+		now = 10 -- clock jumped back
+		expect(limiter:Consume("a")).toBe(false)
+		now = 11 -- one second later, measured from the new time
+		expect(limiter:Consume("a")).toBe(true)
+	end)
 end)

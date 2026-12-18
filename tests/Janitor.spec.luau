@@ -194,4 +194,79 @@ describe("Janitor", function()
 		janitor:Cleanup()
 		expect(calls).toBe(1)
 	end)
+
+	describe("Roblox object kinds (simulated)", function()
+		local function fakeConnection()
+			local connection = { __rbxType = "RBXScriptConnection", Connected = true }
+			function connection:Disconnect()
+				self.Connected = false
+			end
+			return connection
+		end
+
+		it("disconnects RBXScriptConnections", function()
+			local janitor = Janitor.new()
+			local connection = janitor:Add(fakeConnection())
+			expect(connection.Connected).toBe(true)
+			janitor:Cleanup()
+			expect(connection.Connected).toBe(false)
+		end)
+
+		it("destroys Instances", function()
+			local janitor = Janitor.new()
+			local destroyed = false
+			janitor:Add({
+				__rbxType = "Instance",
+				Destroy = function()
+					destroyed = true
+				end,
+			})
+			janitor:Cleanup()
+			expect(destroyed).toBe(true)
+		end)
+
+		it("LinkToInstance destroys the janitor when the instance is destroyed", function()
+			local handlers = {}
+			local connection = fakeConnection()
+			local instance = {
+				__rbxType = "Instance",
+				Destroying = {
+					Connect = function(_, handler)
+						table.insert(handlers, handler)
+						return connection
+					end,
+				},
+				Destroy = function() end,
+			}
+
+			local janitor = Janitor.new()
+			local cleaned = false
+			janitor:Add(function()
+				cleaned = true
+			end)
+			janitor:LinkToInstance(instance)
+
+			expect(janitor:IsDestroyed()).toBe(false)
+			handlers[1]() -- the instance is destroyed
+			expect(janitor:IsDestroyed()).toBe(true)
+			expect(cleaned).toBe(true)
+			expect(connection.Connected).toBe(false) -- the link itself was disconnected
+		end)
+
+		it("LinkToInstance disconnects when the janitor is cleaned first", function()
+			local connection = fakeConnection()
+			local instance = {
+				__rbxType = "Instance",
+				Destroying = {
+					Connect = function()
+						return connection
+					end,
+				},
+			}
+			local janitor = Janitor.new()
+			janitor:LinkToInstance(instance)
+			janitor:Destroy()
+			expect(connection.Connected).toBe(false)
+		end)
+	end)
 end)

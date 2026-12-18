@@ -95,8 +95,10 @@ local function refreshed(self: any, key: unknown): Bucket
 	local elapsed = now - bucket.updated
 	if elapsed > 0 then
 		bucket.tokens = math.min(self._capacity, bucket.tokens + elapsed * self._rate)
-		bucket.updated = now
 	end
+	-- Always follow the clock, even backwards (e.g. a custom clock was adjusted).
+	-- Otherwise a clock that jumped back would stop the bucket from refilling.
+	bucket.updated = now
 	return bucket
 end
 

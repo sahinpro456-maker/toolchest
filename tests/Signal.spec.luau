@@ -296,4 +296,54 @@ describe("Signal", function()
 		signal:Fire(1)
 		expect(sum).toBe(2000)
 	end)
+
+	it("disconnects tens of thousands of connections quickly in any order", function()
+		local n = 30000
+		local start = os.clock()
+		for _, newestFirst in { true, false } do
+			local signal = Signal.new()
+			local connections = {}
+			for i = 1, n do
+				connections[i] = signal:Connect(function() end)
+			end
+			if newestFirst then
+				for i = n, 1, -1 do
+					connections[i]:Disconnect()
+				end
+			else
+				for i = 1, n do
+					connections[i]:Disconnect()
+				end
+			end
+			expect(signal:GetConnectionCount()).toBe(0)
+		end
+		-- Was ~7 seconds with a linear scan; a generous bound keeps this test non-flaky.
+		expect(os.clock() - start < 1.5).toBe(true)
+	end)
+
+	it("keeps the list consistent when disconnecting in random order", function()
+		local rng = T.seededRng(2718)
+		local signal = Signal.new()
+		local connections, hits = {}, {}
+		for i = 1, 200 do
+			connections[i] = signal:Connect(function()
+				hits[i] = (hits[i] or 0) + 1
+			end)
+		end
+		local order = {}
+		for i = 1, 200 do
+			order[i] = i
+		end
+		for i = #order, 2, -1 do
+			local j = math.floor(rng() * i) + 1
+			order[i], order[j] = order[j], order[i]
+		end
+		for step, index in order do
+			connections[index]:Disconnect()
+			hits = {}
+			signal:Fire()
+			expect(signal:GetConnectionCount()).toBe(200 - step)
+			expect(hits[index]).toBeNil()
+		end
+	end)
 end)
